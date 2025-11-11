@@ -1,0 +1,537 @@
+<!DOCTYPE html>
+<html lang="en">
+    <head>
+    <meta charset="utf-8"/>
+    <meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <title>Synapse</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    <style>
+        html,body{
+            margin:0;
+            padding:0;
+            height:100%;
+            font-family:'Inter',sans-serif;
+            font-size:16px;
+            background:linear-gradient(135deg,#fff9c4,#b2fefa);
+            color:#1f2937;
+            display:flex;
+            flex-direction:column;
+        }
+        .header-synapse{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            padding:0 24px;
+            position:fixed;
+            top:0;
+            left:0;
+            right:0;
+            height:80px;
+            background-color:#ffffff;
+            border-bottom:1px solid #e5e7eb;
+            box-shadow:0 4px 12px rgba(0,0,0,0.08);
+            z-index:100;
+            backdrop-filter:blur(6px);
+        }
+        .site-title{
+            font-size:2rem;
+            font-weight:900;
+            background:linear-gradient(90deg,#fcd34d,#14b8a6);
+            -webkit-background-clip:text;
+            -webkit-text-fill-color:transparent;
+            letter-spacing:1px;
+        }
+        .header-actions{
+            display:flex;
+            align-items:center;
+            gap:16px;
+        }
+        .input-search-notes{
+            padding:8px 16px;
+            border-radius:999px;
+            border:1px solid #d1d5db;
+            outline:none;
+            font-size:0.95rem;
+            width:220px;
+            transition:all 0.2s ease-in-out;
+        }
+        .input-search-notes:focus{
+            border-color:#14b8a6;
+            box-shadow:0 0 6px rgba(20,184,166,0.3);
+        }
+        .main-container{
+            display:flex;
+            flex:1;
+            overflow:hidden;
+            margin-top:80px;
+        }
+        .sidebar{
+            width:280px;
+            display:flex;
+            flex-direction:column;
+            position:fixed;
+            top:80px;
+            bottom:0;
+            left:0;
+            background-color:#ffffff;
+            padding:20px 12px;
+            box-shadow:2px 0 10px rgba(0,0,0,0.05);
+            justify-content:space-between;
+        }
+        .sidebar-scroll{
+            overflow-y:auto;
+            flex:1;
+        }
+        .notes-panel,.quick-actions-panel{
+            border-radius:12px;
+            background:white;
+            padding:12px;
+            box-shadow:0 4px 12px rgba(0,0,0,0.06);
+            margin-bottom:16px;
+        }
+        .panel-title{
+            font-weight:700;
+            color:#14b8a6;
+            margin-bottom:10px;
+            font-size:1rem;
+            text-align:center;
+        }
+        .notes-list,.quick-actions-buttons{
+            display:flex;
+            flex-direction:column;
+            gap:6px;
+            max-height:180px;
+            overflow-y:auto;
+            font-size:0.95rem;
+        }
+        .btn-action{
+            padding:8px;
+            border:1px solid #d1d5db;
+            border-radius:10px;
+            cursor:pointer;
+            text-align:center;
+            font-size:0.95rem;
+            background:linear-gradient(135deg,#fcd34d,#14b8a6);
+            color:white;
+            font-weight:600;
+            display:flex;
+            align-items:center;
+            justify-content:center;
+            gap:8px;
+            transition: opacity 0.2s ease-in-out;
+        }
+        .btn-action:hover{
+            opacity:0.92;
+        }
+        .btn-action i{
+            margin-right:4px;
+        }
+        .btn-save,.btn-summarize,.btn-rephrase{
+            border-radius:12px;
+            cursor:pointer;
+            font-size:0.95rem;
+            border:1px solid #14b8a6;
+            color:#0d9488;
+            background:none;
+            padding:8px 14px;
+        }
+        .btn-save:hover,.btn-summarize:hover,.btn-rephrase:hover{
+            background:#d1fae5;
+        }
+        .sidebar-footer{
+            font-size:0.8rem;
+            color:#374151;
+            text-align:center;
+            padding-top:12px;
+            border-top:1px solid #e5e7eb;
+        }
+        .editor-section{
+            flex:1;
+            margin-left:300px;
+            padding:20px;
+            display:flex;
+            flex-direction:column;
+            gap:16px;
+            overflow:auto;
+        }
+        .editor-panel{
+            border-radius:12px;
+            background:white;
+            padding:20px;
+            box-shadow:0 6px 16px rgba(0,0,0,0.06);
+            display:flex;
+            flex-direction:column;
+            flex:1;
+        }
+        .note-title{
+            font-size:1.6rem;
+            font-weight:700;
+            border:none;
+            border-bottom:1px solid #e5e7eb;
+            margin-bottom:12px;
+            padding-bottom:6px;
+            outline:none;
+        }
+        .editor-area{
+            flex:1;
+            border:1px solid #e5e7eb;
+            border-radius:12px;
+            padding:12px;
+            outline:none;
+            resize:none;
+            font-size:1rem;
+            min-height:240px;
+        }
+        .editor-actions{
+            display:flex;
+            flex-wrap:wrap;
+            gap:10px;
+            margin-top:12px;
+        }
+        .ai-result{
+            display:none;
+            background:#d1fae5;
+            border-left:4px solid #14b8a6;
+            padding:12px;
+            border-radius:12px;
+            margin-top:12px;
+            font-size:0.95rem;
+            white-space:pre-wrap;
+        }
+        @media(max-width:768px){
+            body{
+                font-size:15px;
+                overflow-x:hidden;
+                padding:0
+            }
+            .sidebar,.header,.main{
+                width:100%;
+                padding:10px;
+                box-sizing:border-box
+            }
+            .header{
+                flex-wrap:wrap;
+                justify-content:center;
+                text-align:center
+            }
+            .header h1{
+                width:100%;
+                font-size:1.3em;
+                margin-bottom:10px
+            }
+            .btn-action,button,input[type="file"]{
+                width:100%;
+                margin:6px 0;
+                font-size:16px;
+                padding:10px
+            }
+            textarea{
+                width:100%;
+                min-height:45vh;
+                font-size:16px;
+                line-height:1.5;
+                resize:vertical
+            }
+            #aiRes{
+                width:100%;
+                padding:10px;
+                font-size:15px;
+                line-height:1.5;
+                word-wrap:break-word
+            }#nList{
+                display:flex;
+                flex-direction:column;
+                gap:6px;
+                max-height:250px;
+                overflow-y:auto
+            }
+            input,select{
+                font-size:16px
+            }
+            input,textarea{
+                font-size:16px!important
+            }
+        }
+    </style>
+    </head>
+    <body>
+        <header class="header-synapse">
+            <span class="site-title">Synapse</span>
+            <div class="header-actions">
+                <input class="input-search-notes" type="search" id="searchInput" placeholder="Search notes..."/>
+            </div>
+        </header>
+        <div class="main-container">
+        <aside class="sidebar">
+        <div class="sidebar-scroll">
+            <div class="quick-actions-panel">
+                <h3 class="panel-title">Actions</h3>
+                <div class="quick-actions-buttons">
+                    <button class="btn-action" id="nnBtn"><i class="fa-solid fa-plus"></i> New Note</button>
+                    <button class="btn-action" id="impBtn"><i class="fa-solid fa-file-import"></i> Import PDF</button>
+                    <input type="file" id="pdfIn" accept="application/pdf" style="display:none">
+                    <button class="btn-action" id="impImgBtn"><i class="fa-solid fa-image"></i> Import Image</button>
+                    <input type="file" id="imgIn" accept="image/*" style="display:none">
+                    <button class="btn-action" id="delBtn"><i class="fa-solid fa-trash"></i> Delete</button>
+                </div>
+            </div>
+            <div class="notes-panel">
+                <h2 class="panel-title">Saved Notes</h2>
+                <div class="notes-list" id="nList"></div>
+            </div>
+        </div>
+        <div class="sidebar-footer">&copy; 2025 Synapse</div>
+        </aside>
+        <section class="editor-section">
+        <div class="editor-panel">
+            <input class="note-title" id="nt" placeholder="Untitled Note"/>
+            <textarea class="editor-area" id="nc" placeholder="Start typing your note here..."></textarea>
+            <div class="editor-actions">
+                <button class="btn-summarize" id="sumBtn">Summarize (AI)</button>
+                <button class="btn-rephrase" id="repBtn">Rephrase (AI)</button>
+                <button class="btn-save" id="svBtn">Save</button>
+            </div>
+            <div class="ai-result" id="aiRes"></div>
+        </div>
+        </section>
+        </div>
+        <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+        <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5.0.4/dist/tesseract.min.js"></script>
+        <script>
+        if(window['pdfjsLib']){
+            pdfjsLib.GlobalWorkerOptions.workerSrc='https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+        }
+        const nt=document.getElementById('nt');
+        const nc=document.getElementById('nc');
+        const impBtn=document.getElementById('impBtn');
+        const pdfIn=document.getElementById('pdfIn');
+        const impImgBtn=document.getElementById('impImgBtn');
+        const imgIn=document.getElementById('imgIn');
+        const delBtn=document.getElementById('delBtn');
+        const svBtn=document.getElementById('svBtn');
+        const sumBtn=document.getElementById('sumBtn');
+        const repBtn=document.getElementById('repBtn');
+        const nList=document.getElementById('nList');
+        const aiRes=document.getElementById('aiRes');
+        const nnBtn=document.getElementById('nnBtn');
+        nnBtn.addEventListener('click',()=>{
+            nt.value='';
+            nc.value='';
+            aiRes.style.display='none';
+            pdfIn.value='';
+            imgIn.value='';
+        });
+        svBtn.addEventListener('click',saveNote);
+        delBtn.addEventListener('click',()=>{
+            const title=nt.value||'';
+            if(title){
+                let notes=JSON.parse(localStorage.getItem('notes')||'[]');
+                notes=notes.filter(n=>n.title!==title);
+                localStorage.setItem('notes',JSON.stringify(notes));
+                renderNotes();
+            }
+            nt.value='';
+            nc.value='';
+            aiRes.style.display='none';
+            alert('Note cleared.');
+        });
+        impBtn.addEventListener('click',()=>pdfIn.click());
+        pdfIn.addEventListener('change',async e=>{
+            const file=e.target.files[0];
+            if(!file){
+                return alert('No file selected.');
+            }
+            try{
+                const arrayBuffer=await file.arrayBuffer();
+                const pdf=await pdfjsLib.getDocument({data:arrayBuffer}).promise;
+                let fullText='';
+                for(let i=1;i<=pdf.numPages;i++){
+                    const page=await pdf.getPage(i);
+                    const content=await page.getTextContent();
+                    let pageText=content.items.map(it=>it.str).join(' ').trim();
+                    if(!pageText){
+                        const viewport=page.getViewport({scale:2});
+                        const canvas=document.createElement('canvas');
+                        canvas.width=viewport.width;
+                        canvas.height=viewport.height;
+                        const ctx=canvas.getContext('2d');
+                        await page.render({canvasContext:ctx,viewport}).promise;
+                        const dataUrl=canvas.toDataURL('image/png');
+                        const ocrResult=await Tesseract.recognize(dataUrl,'eng',{logger:m=>{}});
+                        pageText=ocrResult.data.text.trim();
+                    }
+                    pageText=pageText.replace(/^\s*[•●◦·e]\s+/gm,'');
+                    fullText+=pageText+'\n\n';
+                }
+                fullText=fullText.replace(/-\s*\n\s*/g,'')
+                                .replace(/\r\n/g,'\n')
+                                .replace(/[ \t]+/g,' ')
+                                .replace(/\n{2,}/g,'\n')
+                                .trim();
+                nc.value=fullText;
+                nt.value=file.name.replace(/\.pdf$/i,'');
+                nc.dispatchEvent(new Event("input",{bubbles:true}));
+                saveNote();
+                alert("PDF imported successfully!");
+            }
+            catch(err){
+                console.error(err);
+                alert("Failed to import PDF: "+(err.message||err));
+            }
+        });
+        impImgBtn.addEventListener('click',()=>imgIn.click());
+        imgIn.addEventListener('change',async e=>{
+            const file=e.target.files[0]; 
+            if(!file){
+                return alert('No file selected.');
+            }
+            try{
+                const reader=new FileReader();
+                reader.onload=async function(ev){
+                    const dataUrl=ev.target.result;
+                    const ocrResult=await Tesseract.recognize(dataUrl,'eng',{logger:m=>console.log(m)});
+                    let text=ocrResult.data.text.trim();
+                    text=text.replace(/^\s*[•●◦·e]\s+/gm,'')
+                            .replace(/\r\n/g,'\n')
+                            .replace(/[ \t]+/g,' ')
+                            .replace(/\n{2,}/g,'\n')
+                            .trim();
+                    nc.value=text;
+                    nt.value=file.name.replace(/\.[a-zA-Z]+$/,'');
+                    nc.dispatchEvent(new Event("input",{bubbles:true}));
+                    saveNote();
+                    alert("Image imported successfully!");
+                };
+                reader.readAsDataURL(file);
+            }
+            catch(err){
+                console.error(err);
+                alert("Failed to import image: "+(err.message||err));
+            }
+        });
+        sumBtn.addEventListener('click',()=>{
+            let txt = nc.value.trim();
+            if(!txt){
+                return alert('Write something first!');
+            }
+            txt=txt.replace(/-\s*\n\s*/g,'')
+                    .replace(/\r\n/g,'\n')
+                    .replace(/[ \t]+/g,' ')
+                    .replace(/\n{2,}/g,'\n')
+                    .trim();
+            const totalSentences = txt.split(/[.!?]\s/).length;
+            const numSentences = Math.min(Math.ceil(totalSentences * 0.5), 100);
+            let longSummary = extractiveSummary(txt, numSentences);
+            const words = longSummary.split(/\s+/);
+            const targetWordCount = Math.floor(words.length * 0.6);
+            const shortSummary = words.slice(0, targetWordCount).join(' ');
+            aiRes.style.display = 'block';
+            aiRes.innerHTML = shortSummary.trim().replace(/\n/g, "<br>");
+        });
+        repBtn.addEventListener('click',()=>{
+            const txt = nc.value.trim();
+            if(!txt) return alert('Write something first!');
+            const result = manualRephrase(txt);
+            nc.value = result.plain;
+            aiRes.style.display = 'block';
+            aiRes.innerHTML = result.html;
+        });
+        function saveNote(){
+            const title=nt.value.trim()||'Untitled';
+            const content=nc.value;
+            let notes=JSON.parse(localStorage.getItem('notes')||'[]');
+            const idx=notes.findIndex(n=>n.title===title);
+            if(idx>-1){
+                notes[idx].content=content;
+            }
+            else{
+                notes.push({title,content});
+            }
+            localStorage.setItem('notes',JSON.stringify(notes));
+            renderNotes();
+        }
+        function renderNotes(){
+            nList.innerHTML='';
+            const notes=JSON.parse(localStorage.getItem('notes')||'[]');
+            notes.forEach(n=>{
+                const el=document.createElement('div');
+                el.className='btn-action';
+                el.textContent=n.title;
+                el.onclick=()=>{
+                    nt.value=n.title;
+                    nc.value=n.content;
+                    aiRes.style.display='none';
+                };
+                nList.appendChild(el);
+            });
+        }
+        function extractiveSummary(text,maxSentences=10){
+            const sents=text.match(/[^.!?]+[.!?]*/g)||[text];
+            const words=text.toLowerCase().match(/\w+/g)||[];
+            const freq={};
+            words.forEach(w=>freq[w]=(freq[w]||0)+1);
+            const scored=sents.map(s=>{
+                const sWords=s.toLowerCase().match(/\w+/g)||[];
+                const score=sWords.reduce((acc,w)=>acc+(freq[w]||0),0);
+                return {s,score};
+            });
+            scored.sort((a,b)=>b.score-a.score);
+            const top=scored.slice(0,Math.min(maxSentences,scored.length)).map(x=>x.s.trim());
+            const ordered=sents.filter(s=>top.includes(s.trim())).slice(0,top.length);
+            return ordered.join(' ').trim();
+        }
+        function manualRephrase(text){
+            const synonyms = {
+                "important":["crucial","vital","significant","essential"],
+                "shows":["demonstrates","indicates","reveals","illustrates"],
+                "use":["utilize","apply","employ","make use of"],
+                "help":["assist","aid","support","facilitate"],
+                "good":["beneficial","favorable","advantageous","positive"],
+                "bad":["poor","unfavorable","negative","undesirable"],
+                "increase":["enhance","boost","amplify","raise"],
+                "decrease":["reduce","lower","diminish","cut down"],
+                "make":["create","produce","generate","form"],
+                "show":["display","exhibit","present","demonstrate"]
+            };
+            const paragraphs=text.split(/\n+/);
+            let htmlOut=[];
+            let plainOut=[];
+            paragraphs.forEach(par=>{
+                const sentences=par.match(/[^.!?]+[.!?]*/g) || [par];
+                let resultSentences=[];
+                for (let s of sentences) {
+                    let parts=s.split(/,|;/).map(p=>p.trim());
+                    if(parts.length>1 && Math.random()>0.5){
+                        parts.reverse();
+                    }
+                    let replaced=parts.join(", ").split(/\s+/).map(word =>{
+                        let clean=word.toLowerCase().replace(/[^a-z]/g, "");
+                        if (synonyms[clean] && Math.random() < 0.4){
+                            const alt=synonyms[clean][Math.floor(Math.random()*synonyms[clean].length)];
+                            const finalWord=word[0]===word[0].toUpperCase()
+                                ?alt.charAt(0).toUpperCase()+alt.slice(1)
+                                :alt;
+                            return{
+                                w:finalWord,h:true
+                            };
+                        }
+                        return{
+                            w:word,h:false
+                        };
+                    });
+                    const plainSent=replaced.map(o=>o.w).join(" ");
+                    const htmlSent=replaced.map(o=>o.h?`<span style="color:green;font-weight:600">${o.w}</span>`:o.w).join(" ");
+                    resultSentences.push({plain:plainSent, html:htmlSent});
+                }
+                plainOut.push(resultSentences.map(r=>r.plain).join(" "));
+                htmlOut.push(resultSentences.map(r=>r.html).join(" "));
+            });
+            return{
+                plain:plainOut.join("\n"),
+                html:htmlOut.join("<br>")
+            };
+        }
+        window.addEventListener('load',renderNotes);
+        </script>
+    </body>
+</html>
